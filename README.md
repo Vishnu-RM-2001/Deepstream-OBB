@@ -33,7 +33,7 @@ rotated boxes for you. You bring an ONNX model + a config, and you get rotated d
                    ▼
 ┌─────────────────────────────────────────┐
 │                nvinfer                  │
-│   YOLO11-OBB ONNX → TensorRT (FP16)    │
+│   YOLO11-OBB ONNX → TensorRT (FP16)     │
 │                                         │
 │  NvDsInferParseCustomYoloV11OBB:        │
 │   • Decodes output tensor [1, 20, N]    │
@@ -58,9 +58,9 @@ rotated boxes for you. You bring an ONNX model + a config, and you get rotated d
           ┌────────┴────────┐
           ▼                 ▼
 ┌──────────────────┐  ┌──────────────────┐
-│  [sink0] File    │  │  [sink1] Display  │
-│  H.264 MP4/NVENC │  │  Live X11 window  │
-│  out_obb.mp4     │  │  (optional)       │
+│  [sink0] File    │  │  [sink1] Display │
+│  H.264 MP4/NVENC │  │  Live X11 window │
+│  out_obb.mp4     │  │  (optional)      │
 │  (default)       │  │                  │
 └──────────────────┘  └──────────────────┘
 ```
@@ -215,12 +215,6 @@ Key settings in [`configs/config_pgie_yolo11_obb.txt`](configs/config_pgie_yolo1
 | `parse-bbox-func-name` | `NvDsInferParseCustomYoloV11OBB` | the prebuilt OBB parser |
 | `custom-lib-path` | `…/libnvds_infercustomparser.so` | where that parser lives in the image |
 | `[class-attrs-all] pre-cluster-threshold` | `0.25` | **global** confidence threshold (see note below) |
-
-> **Not a class filter — all 15 classes are shown.** `0.25` is the standard YOLO confidence; every
-> class above it is detected and drawn (distinct colors set per class in the app config). Note the
-> prebuilt parser applies ONE global threshold (hardcoded to `perClassPreclusterThreshold[0]`) and
-> axis-aligned NMS — per-class `[class-attrs-N]` thresholds are ignored, so you tune all classes
-> together: lower to surface more, raise to cut false positives.
 
 Pipeline / I/O is in [`configs/config_deepstream_app.txt`](configs/config_deepstream_app.txt) — source,
 streammux resolution, OSD, and the file/EGL sink.
