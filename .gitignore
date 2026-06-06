@@ -1,0 +1,20 @@
+# --- Generated model artifacts (export with: see README Step 2) ---
+models/*
+!models/.gitkeep
+
+# --- Pipeline outputs ---
+output/*
+!output/.gitkeep
+
+# --- Python venv created by the export script ---
+.venv/
+
+# --- Misc ---
+*.engine
+*.onnx
+*.pt
+*.mp4
+*.webm
+*.log
+__pycache__/
+.DS_Store
