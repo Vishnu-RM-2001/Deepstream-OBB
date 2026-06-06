@@ -33,7 +33,7 @@ rotated boxes for you. You bring an ONNX model + a config, and you get rotated d
                    ▼
 ┌─────────────────────────────────────────┐
 │                nvinfer                  │
-│   YOLO-OBB ONNX → TensorRT (FP16)      │
+│   YOLO-OBB ONNX → TensorRT (FP16)       │
 │                                         │
 │  NvDsInferParseCustomYoloV11OBB:        │
 │   • Decodes output tensor [1, 20, N]    │
@@ -140,6 +140,7 @@ python3 -c "from ultralytics import YOLO; YOLO('yolov8n-obb.pt').export(format='
 # or YOLO11:
 # python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
 cd ..
+mkdir -p output
 # Then update onnx-file and model-engine-file in configs/config_pgie_yolo_obb.txt
 
 # 3) run the pipeline  -> output/out_obb.mp4
@@ -183,6 +184,7 @@ python3 -c "from ultralytics import YOLO; YOLO('yolov8n-obb.pt').export(format='
 # python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
 
 cd ..
+mkdir -p output
 ```
 Then update `onnx-file` and `model-engine-file` in `configs/config_pgie_yolo_obb.txt` to match the exported filename.
 
