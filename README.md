@@ -1,10 +1,10 @@
-# YOLO11-OBB on NVIDIA DeepStream 9.0
+# Ultralytics YOLO-OBB on NVIDIA DeepStream 9.0
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![DeepStream](https://img.shields.io/badge/DeepStream-9.0-76b900.svg)
-![YOLO11](https://img.shields.io/badge/Ultralytics-YOLO11--OBB-blue.svg)
+![YOLO OBB](https://img.shields.io/badge/Ultralytics-YOLO--OBB-blue.svg)
 
-Run **YOLO11 Oriented Bounding Box (OBB)** detection on NVIDIA **DeepStream 9.0**, end to end — DeepStream 9.0 already ships the OBB parser, and `nvdsosd` draws the
+Run **Ultralytics YOLO Oriented Bounding Box (OBB)** detection — **YOLOv8-OBB** and **YOLO11-OBB** — on NVIDIA **DeepStream 9.0**, end to end. DeepStream 9.0 already ships the OBB parser, and `nvdsosd` draws the
 rotated boxes for you. You bring an ONNX model + a config, and you get rotated detection boxes on video.
 
 ![dota](assets/demo_dota_obb.jpg)
@@ -33,7 +33,7 @@ rotated boxes for you. You bring an ONNX model + a config, and you get rotated d
                    ▼
 ┌─────────────────────────────────────────┐
 │                nvinfer                  │
-│   YOLO11-OBB ONNX → TensorRT (FP16)     │
+│   YOLO-OBB ONNX → TensorRT (FP16)      │
 │                                         │
 │  NvDsInferParseCustomYoloV11OBB:        │
 │   • Decodes output tensor [1, 20, N]    │
@@ -70,33 +70,24 @@ rotated boxes for you. You bring an ONNX model + a config, and you get rotated d
 DeepStream 9.0 ships two things that make this entirely config-driven:
 
 1. **Prebuilt OBB parser** — `NvDsInferParseCustomYoloV11OBB` is compiled into
-   `libnvds_infercustomparser.so` inside the container. The pgie config points at it with
+   `libnvds_infercustomparser.so` inside the container. Despite the name, this parser handles
+   **both YOLOv8-OBB and YOLO11-OBB** output format. The pgie config points at it with
    `parse-bbox-func-name` and `custom-lib-path`; no source code or build step required.
 
 2. **Automatic OBB rendering** — `gstnvinfer` copies the parser’s per-object `rotation_angle`
    (radians) into `NvOSD_RectParams.rotation_angle` (degrees), and `nvdsosd` renders the rotated
    rectangle natively. No application code is needed.
 
-### Model output format
-
-The YOLO11-OBB head produces a single output tensor of shape
-`[1, 20, 21504]` where:
-- `20` channels = 4 bbox coords + 15 class scores + 1 rotation angle
-- `21504` anchors = grid cells at strides 8, 16, 32 over the 1024×1024 input
-
-The parser reads this tensor directly, applies confidence filtering and NMS, and emits
-`NvDsObjectMeta` with the rotation angle set.
-
 ---
 
 ## Repository layout
 
 ```
-deepstream-yolo11-obb/
+Deepstream-OBB/
 ├── README.md
 ├── configs/
 │   ├── config_deepstream_app.txt      # the deepstream-app pipeline
-│   ├── config_pgie_yolo11_obb.txt     # the nvinfer (primary GIE) config
+│   ├── config_pgie_yolo_obb.txt       # the nvinfer (primary GIE) config
 │   └── labels_dota.txt                # 15 DOTA class names
 ├── assets/                 # sample annotated frames (committed, for the README)
 ├── data/                   # input videos (tracked; update [source0] uri to point at your file)
@@ -141,11 +132,15 @@ From the repo root:
 # 1) (once) pull the DeepStream image
 docker pull nvcr.io/nvidia/deepstream:9.0-samples-multiarch
 
-# 2) export the YOLO11n-OBB model to ONNX  -> models/yolo11n-obb.onnx
+# 2) export a YOLO-OBB model to ONNX  -> models/<model>.onnx
 pip install ultralytics
 mkdir -p models && cd models
-python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+# YOLOv8 (pick one):
+python3 -c "from ultralytics import YOLO; YOLO('yolov8n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+# or YOLO11:
+# python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
 cd ..
+# Then update onnx-file and model-engine-file in configs/config_pgie_yolo_obb.txt
 
 # 3) run the pipeline  -> output/out_obb.mp4
 #    (first run builds the TensorRT engine: a few minutes; cached afterwards)
@@ -176,13 +171,20 @@ docker run --rm --gpus all nvcr.io/nvidia/deepstream:9.0-samples-multiarch nvidi
 ```
 
 ### 2. Export the model
-Download and export `yolo11n-obb.pt` to ONNX on the host:
+Export a YOLO-OBB model to ONNX on the host. Both **YOLOv8-OBB** and **YOLO11-OBB** are supported:
 ```bash
 pip install ultralytics
 mkdir -p models && cd models
-python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+
+# Option A — YOLOv8-OBB (nano; replace with yolov8s/m/l/x-obb for larger variants)
+python3 -c "from ultralytics import YOLO; YOLO('yolov8n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+
+# Option B — YOLO11-OBB (nano; replace with yolo11s/m/l/x-obb for larger variants)
+# python3 -c "from ultralytics import YOLO; YOLO('yolo11n-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+
 cd ..
 ```
+Then update `onnx-file` and `model-engine-file` in `configs/config_pgie_yolo_obb.txt` to match the exported filename.
 
 ### 3. Run
 Place your input video in `data/` and update `[source0] uri` in
@@ -202,7 +204,7 @@ Output is saved to `output/out_obb.mp4`.
 
 ## Configuration reference
 
-Key settings in [`configs/config_pgie_yolo11_obb.txt`](configs/config_pgie_yolo11_obb.txt):
+Key settings in [`configs/config_pgie_yolo_obb.txt`](configs/config_pgie_yolo_obb.txt):
 
 | Property | Value | Why |
 |---|---|---|
@@ -212,7 +214,7 @@ Key settings in [`configs/config_pgie_yolo11_obb.txt`](configs/config_pgie_yolo1
 | `network-mode` | `2` | FP16 (use `0` for FP32) |
 | `maintain-aspect-ratio` | `0` | frame is **stretched** to fill the network input |
 | `cluster-mode` | `4` | **No clustering** — the parser does its own NMS and sets the angle; DeepStream clustering would drop it |
-| `parse-bbox-func-name` | `NvDsInferParseCustomYoloV11OBB` | the prebuilt OBB parser |
+| `parse-bbox-func-name` | `NvDsInferParseCustomYoloV11OBB` | the prebuilt OBB parser (works for both YOLOv8-OBB and YOLO11-OBB) |
 | `custom-lib-path` | `…/libnvds_infercustomparser.so` | where that parser lives in the image |
 | `[class-attrs-all] pre-cluster-threshold` | `0.25` | **global** confidence threshold (see note below) |
 
@@ -241,18 +243,29 @@ Put the file in `./data/` (mounted to `/workspace/data`), then run the `docker r
 > lots, airports from above) and finds little on street-level or strongly oblique footage. That is the
 > domain, not a bug.
 
-## Use a different / custom YOLO11-OBB model
+## Switching models
 
-- Bigger pretrained variant (more accurate, slower):
-  ```bash
-  cd models
-  python3 -c "from ultralytics import YOLO; YOLO('yolo11s-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
-  # or yolo11m/l/x-obb
-  ```
-  then set `onnx-file=/workspace/models/yolo11s-obb.onnx` in the pgie config.
-- **Custom classes:** train/export your own YOLO11-OBB, then set
-  `num-detected-classes` to your class count and replace `configs/labels_dota.txt`. The parser is
-  generic: `num_classes = channels − 5`.
+The same config and parser work for any Ultralytics YOLO-OBB model. To switch:
+
+1. Export the model to ONNX:
+   ```bash
+   cd models
+   # YOLOv8 variants:
+   python3 -c "from ultralytics import YOLO; YOLO('yolov8s-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+   # YOLO11 variants:
+   # python3 -c "from ultralytics import YOLO; YOLO('yolo11s-obb.pt').export(format='onnx', imgsz=1024, opset=20)"
+   # Available sizes: n / s / m / l / x
+   ```
+
+2. Update `configs/config_pgie_yolo_obb.txt`:
+   ```ini
+   onnx-file=/workspace/models/yolov8s-obb.onnx
+   model-engine-file=/workspace/models/yolov8s-obb.onnx_b1_gpu0_fp16.engine
+   num-detected-classes=15   # adjust if using a non-DOTA model
+   ```
+
+3. If using custom classes, replace `configs/labels_dota.txt` with your own labels (one per line)
+   and set `num-detected-classes` accordingly. The parser is generic: `num_classes = channels − 5`.
 
 ---
 
@@ -294,14 +307,14 @@ This project depends on third-party components with separate licenses — see [N
 | Component | License | Notes |
 |---|---|---|
 | NVIDIA DeepStream SDK 9.0 | NVIDIA Proprietary | Runs inside the Docker container; not distributed here |
-| Ultralytics YOLO11 weights | **AGPL-3.0** | Commercial license available from Ultralytics; ONNX/engine is gitignored |
+| Ultralytics YOLO-OBB weights | **AGPL-3.0** | Commercial license available from Ultralytics; ONNX/engine is gitignored |
 | DOTA dataset (demo imagery) | DOTA Academic License | `assets/` images derived from DOTA tiles; academic use only |
 
-> **Commercial use:** if you deploy the YOLO11 weights (or a derived ONNX/TensorRT engine) in a
+> **Commercial use:** if you deploy YOLO-OBB weights (YOLOv8-OBB or YOLO11-OBB, or a derived ONNX/TensorRT engine) in a
 > commercial product, you must obtain a commercial license from Ultralytics.
 > The configs and documentation in this repo are MIT and have no such restriction.
 
 ## References
 - DeepStream SDK docs — https://docs.nvidia.com/metropolis/deepstream/dev-guide/
-- Ultralytics YOLO11 OBB — https://docs.ultralytics.com/tasks/obb/
+- Ultralytics YOLO-OBB — https://docs.ultralytics.com/tasks/obb/
 - DOTA dataset — https://captain-whu.github.io/DOTA/

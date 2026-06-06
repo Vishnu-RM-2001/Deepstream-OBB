@@ -111,7 +111,7 @@ bbox-border-color14=0.3;0.6;1;1
 interval=0
 gie-unique-id=1
 nvbuf-memory-type=0
-config-file=config_pgie_yolo11_obb.txt
+config-file=config_pgie_yolo_obb.txt
 
 [tests]
 file-loop=0
