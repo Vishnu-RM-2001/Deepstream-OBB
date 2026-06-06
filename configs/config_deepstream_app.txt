@@ -1,0 +1,117 @@
+####################################################################################################
+# deepstream-app pipeline config: YOLO11-OBB (DOTA)
+#
+#   source (file) -> nvstreammux -> nvinfer (YOLO11-OBB) -> nvtiler -> nvdsosd -> file sink (mp4)
+#
+# nvdsosd draws the ORIENTED (rotated) boxes automatically: gstnvinfer copies the parser's
+# rotation_angle (radians) into NvOSD_RectParams.rotation_angle (degrees) for every object.
+#
+# Default input: data/dota_show.mp4  -- place any video in data/ and update [source0] uri below.
+#
+# To use your own video, change [source0] uri and update [streammux]/[tiled-display] width/height
+# to match your source resolution.
+# Paths assume this repo is mounted at /workspace inside the container.
+####################################################################################################
+
+[application]
+enable-perf-measurement=1
+perf-measurement-interval-sec=5
+
+[tiled-display]
+enable=1
+rows=1
+columns=1
+width=1024
+height=1024
+gpu-id=0
+nvbuf-memory-type=0
+
+[source0]
+enable=1
+#Type - 1=CameraV4L2 2=URI 3=MultiURI 4=RTSP
+type=3
+uri=file:///workspace/data/dota_show.mp4
+num-sources=1
+gpu-id=0
+cudadec-memtype=0
+
+# File sink: encode the annotated output to an mp4 (no display required; works headless / over SSH).
+[sink0]
+enable=1
+#Type - 1=FakeSink 2=EglSink/nv3dsink 3=File 4=RTSPStreaming
+type=3
+#1=mp4 2=mkv
+container=1
+#1=h264 2=h265
+codec=1
+#encoder type 0=Hardware(NVENC) 1=Software(x264)
+enc-type=0
+sync=0
+bitrate=8000000
+#H264 Profile - 0=Baseline 2=Main 4=High
+profile=4
+output-file=/workspace/output/out_obb.mp4
+source-id=0
+
+# Optional: live display instead of a file. Requires X11 forwarding into the container
+# (-e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix and `xhost +local:root`). Disabled by default.
+[sink1]
+enable=0
+type=2
+sync=1
+source-id=0
+gpu-id=0
+nvbuf-memory-type=0
+
+[osd]
+enable=1
+gpu-id=0
+border-width=3
+text-size=12
+text-color=1;1;1;1;
+text-bg-color=0.3;0.3;0.3;1
+font=Serif
+show-clock=0
+nvbuf-memory-type=0
+
+[streammux]
+gpu-id=0
+live-source=0
+batch-size=1
+batched-push-timeout=40000
+## Set width and height to match your input video resolution for best box alignment.
+width=1024
+height=1024
+enable-padding=0
+nvbuf-memory-type=0
+
+[primary-gie]
+enable=1
+gpu-id=0
+batch-size=1
+# Distinct border colors (R;G;B;A) for ALL 15 DOTA classes (no class is filtered/hidden).
+# class ids: 0 plane,1 ship,2 storage tank,3 baseball diamond,4 tennis court,5 basketball court,
+#            6 ground track field,7 harbor,8 bridge,9 large vehicle,10 small vehicle,11 helicopter,
+#            12 roundabout,13 soccer ball field,14 swimming pool
+bbox-border-color0=1;0;0;1
+bbox-border-color1=0;1;1;1
+bbox-border-color2=1;0.5;0;1
+bbox-border-color3=0;1;0;1
+bbox-border-color4=1;1;0;1
+bbox-border-color5=1;0;1;1
+bbox-border-color6=0.6;0;1;1
+bbox-border-color7=0;0.5;1;1
+bbox-border-color8=1;1;1;1
+bbox-border-color9=0;1;0.5;1
+bbox-border-color10=1;0.4;0.4;1
+bbox-border-color11=0.7;1;0;1
+bbox-border-color12=1;0;0.5;1
+bbox-border-color13=0;0.7;0.7;1
+bbox-border-color14=0.3;0.6;1;1
+interval=0
+gie-unique-id=1
+nvbuf-memory-type=0
+config-file=config_pgie_yolo11_obb.txt
+
+[tests]
+file-loop=0
